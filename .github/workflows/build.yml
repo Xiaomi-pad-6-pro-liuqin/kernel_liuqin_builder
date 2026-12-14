@@ -1,0 +1,107 @@
+name: Build liuqin kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_branch:
+        description: Branch to build from the kernel and modules repositories
+        required: true
+        default: lineage-24.0
+        type: string
+      clean_build:
+        description: Remove source/build outputs and the cached LLVM toolchain before building
+        required: false
+        default: false
+        type: boolean
+      publish_release:
+        description: Publish the resulting ZIP as a GitHub Release (in addition to the artifact)
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: liuqin-kernel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      KERNEL_BRANCH: ${{ inputs.kernel_branch || 'lineage-24.0' }}
+      MODULES_BRANCH: ${{ inputs.kernel_branch || 'lineage-24.0' }}
+      DT_BRANCH: lineage-24.0
+      LIUQIN_DT_BRANCH: liuqin-t-oss
+      CLEAN_BUILD: ${{ inputs.clean_build || false }}
+      LLVM_VERSION: 19.1.7
+      TOOLCHAIN_DIR: ${{ github.workspace }}/.toolchains/llvm-19.1.7
+      JOBS: 4
+
+    steps:
+      - name: Check out builder
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential cpio curl device-tree-compiler flex g++ \
+            gcc-aarch64-linux-gnu git libelf-dev libncurses-dev libssl-dev \
+            lz4 python3 python3-pip rsync zip zstd xz-utils dwarves
+
+      - name: Cache standalone LLVM toolchain
+        uses: actions/cache@v4
+        with:
+          path: .toolchains/llvm-19.1.7
+          key: llvm-19.1.7-linux-x64-v1
+
+      - name: Build kernel, device trees, and modules
+        run: ./build.sh
+
+      - name: Validate build outputs
+        id: outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=$(find artifacts -maxdepth 1 -type f -name 'AnyKernel3-liuqin-*.zip' -print -quit)
+          test -n "$archive" && test -s "$archive"
+          test -s artifacts/Image
+          test -s artifacts/dtb
+          test -s artifacts/dtbo.img
+          module_count=$(find artifacts/modules -type f -name '*.ko' | wc -l)
+          test "$module_count" -gt 0
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$(basename "$archive" .zip)" >> "$GITHUB_OUTPUT"
+          echo "Built archive: $archive"
+          echo "External modules: $module_count"
+
+      - name: Upload flashable ZIP and build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: liuqin-kernel-${{ github.run_number }}
+          path: |
+            artifacts/AnyKernel3-liuqin-*.zip
+            artifacts/AnyKernel3-liuqin-*.zip.sha256
+            artifacts/Image
+            artifacts/dtb
+            artifacts/dtbo.img
+            artifacts/modules/**/*.ko
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish_release == true }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.outputs.outputs.release_tag }}
+          name: ${{ steps.outputs.outputs.release_tag }}
+          files: |
+            ${{ steps.outputs.outputs.archive }}
+            ${{ steps.outputs.outputs.archive }}.sha256
+          generate_release_notes: true
