@@ -1,0 +1,12 @@
+.toolchains/
+.work/
+out/
+artifacts/
+AnyKernel3/Image
+AnyKernel3/dtb
+AnyKernel3/dtbo.img
+AnyKernel3/modules/vendor/lib/modules/*.ko
+AnyKernel3/modules/vendor/lib/modules/modules.*
+AnyKernel3/modules/vendor/lib/modules/depmod.conf
+__pycache__/
+*.py[cod]
