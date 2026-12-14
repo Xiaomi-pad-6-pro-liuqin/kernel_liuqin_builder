@@ -15,9 +15,9 @@ LIUQIN_DT_BRANCH="${LIUQIN_DT_BRANCH:-liuqin-t-oss}"
 JOBS="${JOBS:-$(nproc)}"
 CLEAN_BUILD="${CLEAN_BUILD:-false}"
 
-KERNEL_URL="${KERNEL_URL:-https://github.com/Xiaomi-pad-6-pro-liuqin/android_kernel_xiaomi_sm8450.git}"
-MODULES_URL="${MODULES_URL:-https://github.com/Xiaomi-pad-6-pro-liuqin/android_kernel_xiaomi_sm8450-modules.git}"
-DT_URL="${DT_URL:-https://github.com/Xiaomi-pad-6-pro-liuqin/android_kernel_xiaomi_sm8450-devicetrees.git}"
+KERNEL_URL="${KERNEL_URL:-https://github.com/LineageOS/android_kernel_xiaomi_sm8450.git}"
+MODULES_URL="${MODULES_URL:-https://github.com/LineageOS/android_kernel_xiaomi_sm8450-modules.git}"
+DT_URL="${DT_URL:-https://github.com/LineageOS/android_kernel_xiaomi_sm8450-devicetrees.git}"
 LIUQIN_DT_URL="${LIUQIN_DT_URL:-https://github.com/Xiaomi-pad-6-pro-liuqin/kernel_devicetree.git}"
 
 log() { printf '\n[%s] %s\n' "$(date -u +'%H:%M:%S')" "$*"; }

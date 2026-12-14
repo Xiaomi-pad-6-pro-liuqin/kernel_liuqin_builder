@@ -2,11 +2,13 @@
 
 This repository builds a flashable `AnyKernel3-liuqin-<UTC date>-<kernel SHA>.zip` from source. The GitHub Actions workflow runs on pushes and supports manual builds with a selectable kernel/modules branch and an optional clean build.
 
+`Xiaomi-pad-6-pro-liuqin/informations` is project context for AI-assisted reverse engineering and kernel modification; it is not checked out or used as a build input. The build uses the upstream LineageOS source repositories, plus the LiQiuin-specific device-tree branch needed to produce the device DT overlay. Separate reverse-engineering materials are not cloned as build inputs.
+
 ## Source layout verified for this build
 
-- `Xiaomi-pad-6-pro-liuqin/android_kernel_xiaomi_sm8450` defaults to `lineage-24.0`. There is no `liuqin_defconfig`; the repository does have `arch/arm64/configs/vendor/waipio_GKI.config` and `vendor/mondrian_GKI.config`. The build starts with `gki_defconfig`, merges those GKI/vendor fragments plus a small build fragment enabling Cape DT overlays and module versioning, then runs `olddefconfig`.
-- `Xiaomi-pad-6-pro-liuqin/android_kernel_xiaomi_sm8450-modules` defaults to `lineage-24.0`. The script discovers external `Kbuild` module roots, builds them against the prepared kernel output tree, passes previously generated `Module.symvers` files along, and schedules `qcom/opensource/wlan/qcacld-3.0` after the other modules.
-- `Xiaomi-pad-6-pro-liuqin/android_kernel_xiaomi_sm8450-devicetrees` defaults to `lineage-24.0` and contains shared Qualcomm/Cape DTS sources.
+- `LineageOS/android_kernel_xiaomi_sm8450` defaults to `lineage-24.0`. There is no `liuqin_defconfig`; the repository does have `arch/arm64/configs/vendor/waipio_GKI.config` and `vendor/mondrian_GKI.config`. The build starts with `gki_defconfig`, merges those GKI/vendor fragments plus a small build fragment enabling Cape DT overlays and module versioning, then runs `olddefconfig`.
+- `LineageOS/android_kernel_xiaomi_sm8450-modules` defaults to `lineage-24.0`. The script discovers external `Kbuild` module roots, builds them against the prepared kernel output tree, passes previously generated `Module.symvers` files along, and schedules `qcom/opensource/wlan/qcacld-3.0` after the other modules.
+- `LineageOS/android_kernel_xiaomi_sm8450-devicetrees` defaults to `lineage-24.0` and contains shared Qualcomm/Cape DTS sources. The organization copies of all three LineageOS repositories were checked against the same branch and currently point to identical commit hashes; the build now clones LineageOS directly.
 - The MiCode-derived organization fork `Xiaomi-pad-6-pro-liuqin/kernel_devicetree` has the `liuqin-t-oss` branch. Its liuqin-specific overlay is `qcom/liuqin-sm8475-pm8008-overlay.dts`, and its Makefile declares that overlay against the `cape.dtb`, `cape-v2.dtb`, and `capep.dtb` base family. The build selects `cape.dtb` for this package and produces an Android-format `dtbo.img` from the liuqin overlay.
 
 At the time this pipeline was prepared, neither the selected `kernel_devicetree/liuqin-t-oss` branch nor the legacy organization devicetree branch contained `merge_dtbs.py` or `mkdtboimg.py`. This repository therefore supplies focused equivalents in `scripts/`: `merge_dtbs.py` stages the base tree and invokes `mkdtboimg.py` to build the Android DT table image.
