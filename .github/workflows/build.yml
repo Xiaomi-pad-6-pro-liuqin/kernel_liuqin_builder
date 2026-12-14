@@ -1,0 +1,97 @@
+name: Build liuqin kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_branch:
+        description: Branch of android_kernel_xiaomi_sm8450
+        default: lineage-24.0
+      devicetrees_branch:
+        description: Branch of android_kernel_xiaomi_sm8450-devicetrees (empty = default)
+        default: ""
+      modules_branch:
+        description: Branch of android_kernel_xiaomi_sm8450-modules (empty = default)
+        default: ""
+      clear_cache:
+        description: Ignore the cached toolchain and download it again
+        type: boolean
+        default: false
+      keep_going:
+        description: Do not fail the build if an external module fails
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CLANG_VERSION: clang-r416183b
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Checkout builder
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex libssl-dev device-tree-compiler python3 cpio \
+            zip zstd libelf-dev curl git make gcc
+
+      - name: Cache toolchain
+        uses: actions/cache@v4
+        with:
+          path: out/toolchain
+          key: toolchain-${{ env.CLANG_VERSION }}${{ inputs.clear_cache && format('-{0}', github.run_id) || '' }}
+
+      - name: Build
+        env:
+          KERNEL_BRANCH: ${{ inputs.kernel_branch || 'lineage-24.0' }}
+          DT_BRANCH: ${{ inputs.devicetrees_branch }}
+          MODULES_BRANCH: ${{ inputs.modules_branch }}
+          KEEP_GOING: ${{ inputs.keep_going && '1' || '0' }}
+          # Optional: needed only if the Xiaomi-pad-6-pro-liuqin repos are private.
+          GIT_TOKEN: ${{ secrets.REPOS_TOKEN }}
+        run: bash build.sh
+
+      - name: Read zip name
+        id: names
+        run: echo "zip=$(cat out/dist/zip-name.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload AnyKernel3 zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.names.outputs.zip }}
+          path: out/dist/${{ steps.names.outputs.zip }}
+          if-no-files-found: error
+
+      - name: Upload Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: Image
+          path: out/dist/Image
+          if-no-files-found: error
+
+      - name: Upload dtbo.img
+        uses: actions/upload-artifact@v4
+        with:
+          name: dtbo.img
+          path: out/dist/dtbo.img
+          if-no-files-found: error
+
+      - name: Upload Module.symvers
+        uses: actions/upload-artifact@v4
+        with:
+          name: Module.symvers
+          path: out/dist/Module.symvers
+          if-no-files-found: error

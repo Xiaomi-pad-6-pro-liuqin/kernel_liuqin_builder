@@ -1,0 +1,4 @@
+out/
+*.zip
+*.pyc
+__pycache__/
